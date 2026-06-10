@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نسبیت عام و هندسه فضا-زمان</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #0b0b16;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+        /* Dynamic Click Title Overlay Styling */
+        #model-title {
+            position: fixed;
+            top: 5%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            z-index: 10;
+            background: rgba(20, 20, 40, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid #60a5fa;
+            color: #60a5fa;
+            padding: 0.8rem 3rem;
+            font-size: 1.8rem;
+            font-weight: bold;
+            border-radius: 30px;
+            box-shadow: 0 0 25px rgba(96, 165, 250, 0.5);
+            opacity: 0; 
+            transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+        #model-title.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        .content-layer {
+            position: relative;
+            z-index: 2;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 5% 5%;
+            width: 40%;
+        }
+        .infobox {
+            background: rgba(15, 15, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2.5rem;
+            border-radius: 16px;
+            pointer-events: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 1.5rem;
+            color: #a3b8cc;
+            line-height: 1.4;
+            border-bottom: 2px solid rgba(163, 184, 204, 0.2);
+            padding-bottom: 0.5rem;
+        }
+        p {
+            font-size: 1.15rem;
+            line-height: 1.8;
+            color: #e2e8f0;
+            text-align: justify;
+        }
+        .highlight {
+            color: #60a5fa;
+            font-weight: bold;
+        }
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+    <div id="model-title">مدل اول</div>
+
+    <div id="canvas-container"></div>
+
+    <div class="content-layer">
+        <section class="section">
+            <div class="infobox">
+                <h1>انحنای فضا-زمان و گرانش کلاسیک</h1>
+                <p>تا به حال هر جا از نیروی گرانش گفتیم، منظورمان <span class="highlight">گرانش نیوتنی</span> بوده است؛ نیرویی ناشی از جرم اجسام و معکوس مجذور فاصله. اما نظریه نسبیت عام درک کاملاً متفاوتی از گرانش به ما می‌دهد. نسبیت عام گرانش را یک «نیرو» نمی‌داند، بلکه آن را <span class="highlight">نتیجه هندسه فضا-زمان</span> می‌داند.</p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="infobox">
+                <h1>معادله ژئودزی و شتاب بدون نیرو</h1>
+                <p>در مکانیک نیوتنی که بر مبنای <span class="highlight">هندسه اقلیدسی</span> بنا شده، اگر نیرو صفر باشد، شتاب قطعاً صفر است. اما اگر بخواهیم قوانین را به <span class="highlight">هندسه نااقلیدسی</span> تعمیم دهیم، باید فرم قانون دوم نیوتن را به شکل <span class="highlight">معادله ژئودزی</span> بنویسیم.</p>
+                <br>
+                <p>در فضاهای نااقلیدسی، حتی وقتی نیروی خارجی نداریم، ممکن است شتاب داشته باشیم! عامل این شتاب در واقع همان ویژگی‌های هندسی فضا-زمان است که ما آن را به عنوان «گرانش» تجربه می‌کنیم.</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // 1. Core Scene Engine Setup
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 12); // Positioned comfortably to view the centered object
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        container.appendChild(renderer.domElement);
+
+        // 2. Liquid-Smooth Inertial Touch/Mouse Controls
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;          
+        controls.dampingFactor = 0.035;         // Silkier, friction-based drifting momentum
+        controls.rotateSpeed = 0.85;            // High reactivity for easy finger swiping
+        controls.enablePan = false;             // Prevents the model from sliding off-screen entirely
+        controls.target.set(0, 0, 0);           // Target focus stays anchored exactly at world center
+
+        // 3. Ambient & Studio Lighting Arrays
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+        scene.add(ambientLight);
+
+        const light1 = new THREE.DirectionalLight(0xffffff, 1.2);
+        light1.position.set(5, 15, 5);
+        scene.add(light1);
+
+        const light2 = new THREE.DirectionalLight(0x60a5fa, 0.8);
+        light2.position.set(-5, -5, -5);
+        scene.add(light2);
+
+        // Standard high-visibility fallback material if textures match background color
+        const fallbackMaterial = new THREE.MeshStandardMaterial({
+            color: 0x3b82f6,
+            wireframe: true,
+            side: THREE.DoubleSide
+        });
+
+        let targetGroup = new THREE.Group(); // Parent structural anchor group
+        scene.add(targetGroup);
+        
+        const clickableObjects = [];
+        
+        // Dynamic Lerp Animation Scale Thresholds
+        const initialScaleValue = 0.25;  // 25% standard starting size
+        const expandedScaleValue = 0.65; // High-visibility expanded inspection size
+        let targetScale = initialScaleValue; 
+
+        // 4. Deep-Extraction GLTF Loading Sequence
+        const gltfLoader = new GLTFLoader();
+        gltfLoader.load('spacetime_model.glb', function (gltf) {
+            
+            const loadedScene = gltf.scene;
+            const meshesToExtract = [];
+
+            // Deep Search: Dig through every nested sub-folder inside the file to capture the real meshes
+            loadedScene.traverse(function (child) {
+                if (child.isMesh) {
+                    // Force double-sided visualization on the mesh materials
+                    if (child.material) {
+                        child.material.side = THREE.DoubleSide;
+                        
+                        // If the material has no color or matches the dark background, overlay our glowing grid
+                        if (child.material.color && child.material.color.getHex() === 0x000000) {
+                            child.material = fallbackMaterial;
+                        }
+                    } else {
+                        child.material = fallbackMaterial;
+                    }
+                    meshesToExtract.push(child);
+                }
+            });
+
+            if (meshesToExtract.length > 0) {
+                // Pull out the geometry and transplant it cleanly into our absolute center anchor group
+                meshesToExtract.forEach(function(mesh) {
+                    // Reset any buried internal position offsets from Mathematica
+                    mesh.position.set(0,0,0);
+                    mesh.rotation.set(0,0,0);
+                    mesh.scale.set(1,1,1);
+                    
+                    targetGroup.add(mesh);
+                    clickableObjects.push(mesh);
+                });
+
+                // Compute bounding markers of the extracted hyperbolic shape to center it flawlessly
+                const box = new THREE.Box3().setFromObject(targetGroup);
+                const center = box.getCenter(new THREE.Vector3());
+                
+                // Shift geometry coordinates right onto the absolute 0,0,0 coordinate crosshair
+                targetGroup.children.forEach(function(child) {
+                    child.position.sub(center);
+                });
+
+                // Apply the clean initial scale size boundary
+                targetGroup.scale.set(initialScaleValue, initialScaleValue, initialScaleValue);
+                console.log("Hyperbolic shape deep extraction successful. Anchored to origin center.");
+            } else {
+                console.warn("No meshes discovered in sub-levels. Executing fallback grid framework.");
+                loadFallbackGrid();
+            }
+
+        }, undefined, function (error) {
+            console.error("Critical link breakdown while parsing asset data. Loading fallback structure.", error);
+            loadFallbackGrid();
+        });
+
+        // Safe backup shape grid generator
+        function loadFallbackGrid() {
+            const geometry = new THREE.PlaneGeometry(10, 10, 40, 40);
+            const pos = geometry.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                let x = pos.getX(i);
+                let y = pos.getY(i);
+                let r = Math.sqrt(x*x + y*y) + 0.5;
+                pos.setZ(i, -2.5 / r); 
+            }
+            geometry.computeVertexNormals();
+            const fallbackMesh = new THREE.Mesh(geometry, fallbackMaterial);
+            fallbackMesh.rotation.x = -Math.PI / 2.3;
+            
+            targetGroup.add(fallbackMesh);
+            targetGroup.scale.set(initialScaleValue, initialScaleValue, initialScaleValue);
+            clickableObjects.push(fallbackMesh);
+        }
+
+        // 5. Raycaster Interactive Coordinate Click Mapping
+        const raycaster = new THREE.Raycaster();
+        const mouseVector = new THREE.Vector2();
+        const titleCard = document.getElementById('model-title');
+
+        window.addEventListener('click', function (event) {
+            mouseVector.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouseVector.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouseVector, camera);
+            const intersections = raycaster.intersectObjects(clickableObjects);
+
+            // Expand size smoothly and drop down title card if clicking the shape mesh directly
+            if (intersections.length > 0) {
+                targetScale = expandedScaleValue; 
+                titleCard.classList.add('visible'); 
+            } else {
+                // Shrink back to normal and hide title card if clicking empty background space
+                targetScale = initialScaleValue;
+                titleCard.classList.remove('visible');
+            }
+        });
+
+        // 6. Kinetic Frame Animation Loop Engine (Processes smooth scaling and momentum sliding)
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Linear interpolation updates scaling calculations frame-by-frame smoothly
+            if (targetGroup) {
+                const currentScale = targetGroup.scale.x;
+                const smoothScale = currentScale + (targetScale - currentScale) * 0.08;
+                targetGroup.scale.set(smoothScale, smoothScale, smoothScale);
+            }
+
+            controls.update(); // Smooths finger momentum sliding data on every frame refresh
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Responsive Scaling Setup
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
